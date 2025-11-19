@@ -1,0 +1,90 @@
+spring:
+  application:
+    name: sandwich-data-generator
+  main:
+    web-application-type: none
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration
+      - org.springframework.boot.autoconfigure.web.embedded.EmbeddedWebServerFactoryCustomizerAutoConfiguration
+
+# Data Generator Configuration
+datagen:
+  api-base-url: http://localhost:8080/api
+  concurrency: 5
+  duration: PT10M  # 10 minutes
+  orders-per-minute: 10
+  
+  scenarios:
+    normal-operations:
+      sandwich-types:
+        - "Turkey Club"
+        - "BLT" 
+        - "Ham & Cheese"
+        - "Veggie"
+        - "Custom"
+      average-ingredients-per-sandwich: 6
+      completion-rate: 0.95
+      average-order-size: 2
+      
+    performance-issues:
+      slow-operation-probability: 0.3
+      min-delay-seconds: 5
+      max-delay-seconds: 30
+      abandonment-rate: 0.15
+      timeout-probability: 0.05
+      
+    business-logic-errors:
+      duplicate-ingredient-probability: 0.1
+      modify-completed-sandwich-probability: 0.05
+      missing-bread-probability: 0.08
+      excessive-ingredients-probability: 0.12
+      
+    operational-problems:
+      ingredient-removal-probability: 0.2
+      cancellation-rate: 0.1
+      equipment-downtime-probability: 0.02
+      staff-efficiency-variation: 0.3
+
+# Time Pattern Configuration
+time-patterns:
+  rush-hour-start: 11  # 11 AM
+  rush-hour-end: 14    # 2 PM
+  rush-hour-multiplier: 3.0
+  slow-period-multiplier: 0.3
+  weekend-multiplier: 0.7
+
+# Customer Profile Configuration  
+customer-profiles:
+  health-conscious-rate: 0.25
+  meat-lover-rate: 0.35
+  vegetarian-rate: 0.15
+  gluten-free-rate: 0.10
+  customization-rate: 0.60
+  repeat-customer-rate: 0.40
+
+# Issue Injection Configuration
+issue-injection:
+  network-issue-rate: 0.05
+  data-consistency-issue-rate: 0.03
+  performance-degradation-rate: 0.08
+  business-logic-violation-rate: 0.06
+  resource-exhaustion-rate: 0.02
+
+# Logging Configuration
+logging:
+  level:
+    com.sample.sandwich.datagen: DEBUG
+    org.springframework.web.client: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    
+# Management endpoints for monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always

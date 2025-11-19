@@ -30,15 +30,13 @@ spring:
 
 # Axon Framework Configuration
 axon:
+  axonserver:
+    enabled: false
   eventhandling:
     processors:
       # Configure event processors
       sandwich-events:
         mode: tracking
-        source: eventBus
-        batch-size: 1
-        threads: 1
-        initial-segment-count: 1
 
   serializer:
     general: jackson

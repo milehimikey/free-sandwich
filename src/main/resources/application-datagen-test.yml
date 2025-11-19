@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: sandwich-data-generator-test
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
+      - org.springframework.boot.actuate.autoconfigure.ssl.SslHealthContributorAutoConfiguration
+  main:
+    web-application-type: none
+
+logging:
+  level:
+    com.sample.sandwich.datagen: INFO
+    org.springframework: WARN
+    root: WARN

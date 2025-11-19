@@ -52,6 +52,81 @@ allOpen {
     annotation("jakarta.persistence.Embeddable")
 }
 
+// Configure Spring Boot to use the main application class
+springBoot {
+    mainClass.set("com.sample.sandwich.FreeSandwichApplicationKt")
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+// Data Generator Tasks
+tasks.register<Jar>("dataGeneratorJar") {
+    group = "build"
+    description = "Build standalone JAR for data generator"
+
+    archiveClassifier.set("datagen")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    manifest {
+        attributes(
+            "Main-Class" to "com.sample.sandwich.datagen.DataGeneratorApplicationKt",
+            "Implementation-Title" to "Sandwich Data Generator",
+            "Implementation-Version" to project.version
+        )
+    }
+
+    from(sourceSets.main.get().output)
+    dependsOn(configurations.runtimeClasspath)
+    from({
+        configurations.runtimeClasspath.get().filter { it.name.endsWith("jar") }.map { zipTree(it) }
+    })
+}
+
+tasks.register<JavaExec>("runDataGenerator") {
+    group = "application"
+    description = "Run the data generator with arguments"
+
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.sample.sandwich.datagen.DataGeneratorApplicationKt")
+
+    // Use the datagen profile to disable web server
+    systemProperty("spring.profiles.active", "datagen")
+
+    if (project.hasProperty("args")) {
+        args = (project.property("args") as String).split(" ")
+    }
+}
+
+// Main application JAR
+tasks.register<Jar>("mainAppJar") {
+    group = "build"
+    description = "Build standalone JAR for main sandwich application"
+
+    archiveClassifier.set("app")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    manifest {
+        attributes(
+            "Main-Class" to "com.sample.sandwich.FreeSandwichApplicationKt",
+            "Implementation-Title" to "Free Sandwich Application",
+            "Implementation-Version" to project.version
+        )
+    }
+
+    from(sourceSets.main.get().output)
+    dependsOn(configurations.runtimeClasspath)
+    from({
+        configurations.runtimeClasspath.get().filter { it.name.endsWith("jar") }.map { zipTree(it) }
+    })
+}
+
+// Demo task
+tasks.register<JavaExec>("runDemo") {
+    group = "application"
+    description = "Run the data generator demo"
+
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.sample.sandwich.datagen.demo.DataGeneratorDemo")
 }
