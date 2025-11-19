@@ -1,0 +1,17 @@
+services:
+  mongodb:
+    image: 'mongo:latest'
+    environment:
+      - 'MONGO_INITDB_DATABASE=sandwich'
+      - 'MONGO_INITDB_ROOT_PASSWORD=secret'
+      - 'MONGO_INITDB_ROOT_USERNAME=sandwich'
+    ports:
+      - '27017'
+  postgres:
+    image: 'postgres:latest'
+    environment:
+      - 'POSTGRES_DB=sandwich'
+      - 'POSTGRES_PASSWORD=secret'
+      - 'POSTGRES_USER=sandwich'
+    ports:
+      - '5432'
