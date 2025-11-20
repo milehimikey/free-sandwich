@@ -63,6 +63,10 @@ class SandwichApiClient(
         return addMeatIngredient(sandwichId, "roast-beef", mapOf("slices" to slices))
     }
 
+    fun addMeat(sandwichId: String, meatType: String, quantity: Int): Boolean {
+        return addMeatIngredient(sandwichId, "meat", mapOf("meatType" to meatType, "quantity" to quantity))
+    }
+
     fun addCheese(sandwichId: String, cheeseType: String, slices: Int): Boolean {
         return try {
             val request = mapOf("cheeseType" to cheeseType, "slices" to slices)

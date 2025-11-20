@@ -17,6 +17,8 @@ class DataGeneratorCLI(
     private val normalOpsGenerator: NormalOperationsGenerator,
     private val performanceIssuesGenerator: PerformanceIssuesGenerator,
     private val businessLogicErrorsGenerator: BusinessLogicErrorsGenerator,
+    private val timeWindowDataGenerator: TimeWindowDataGenerator,
+    private val eventStoreShowcaseGenerator: EventStoreShowcaseGenerator,
     private val timeBasedSimulator: TimeBasedSimulator,
     private val dataAnalyzer: DataAnalyzer
 ) {
@@ -82,8 +84,29 @@ class DataGeneratorCLI(
                 println("Duration: $duration minutes")
                 println("Combining multiple scenario types for comprehensive testing")
                 println("=".repeat(60))
-                
+
                 generateMixedScenario(duration, outputFormat)
+            }
+            "time-window", "timewindow", "historical" -> {
+                println("📅 Starting Time-Windowed Data Generation")
+                println("Time Window: ${config.timeWindow}")
+                println("This will generate data distributed across the configured time period")
+                println("=".repeat(60))
+
+                val execution = timeWindowDataGenerator.generateData(scenario, duration)
+                formatExecutionResult(execution, outputFormat)
+            }
+            "event-store-showcase", "showcase", "demo" -> {
+                println("🎯 Starting Event Store Showcase")
+                println("Time Window: ${config.timeWindow}")
+                println("This demonstrates event sourcing capabilities:")
+                println("  • Customer journeys and loyalty evolution")
+                println("  • Order corrections and cancellations")
+                println("  • Business insights and patterns")
+                println("=".repeat(60))
+
+                val execution = eventStoreShowcaseGenerator.generateData(scenario, duration)
+                formatExecutionResult(execution, outputFormat)
             }
             else -> "Unknown scenario: $scenario. Use 'scenarios' to see available options."
         }
@@ -182,24 +205,36 @@ class DataGeneratorCLI(
     private fun listAvailableScenarios(): String {
         return """
         📋 Available Scenarios:
-        
+
         🥪 normal-operations (normal)
            Simulate typical sandwich ordering patterns with realistic customer behavior
-           
-        ⚠️ performance-issues (performance)  
+
+        ⚠️ performance-issues (performance)
            Generate slow operations, timeouts, and system stress scenarios
-           
+
         🚫 business-logic-errors (errors)
            Trigger validation failures and business rule violations
-           
+
         🏃 rush-hour
            High-volume ordering during peak times with realistic timing patterns
-           
+
         🎭 mixed-scenario (mixed)
            Combination of multiple scenarios for comprehensive testing
-           
+
+        📅 time-window (timewindow, historical)
+           Generate data distributed across a time period (daily/weekly/monthly)
+           Configured via datagen.time-window setting (current: ${config.timeWindow})
+
+        🎯 event-store-showcase (showcase, demo) ⭐ RECOMMENDED
+           Comprehensive demonstration of event sourcing capabilities:
+           • Customer journeys with loyalty evolution
+           • Order corrections and cancellations with reasons
+           • Business insights and temporal patterns
+           • Best for learning event store concepts
+
         Usage: generate <scenario> [duration_minutes] [output_format]
         Example: generate normal-operations 15 json
+        Example: generate event-store-showcase 1 json
         """.trimIndent()
     }
 

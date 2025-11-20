@@ -14,6 +14,7 @@ data class DataGeneratorConfig(
     var concurrency: Int = 5,
     var duration: Duration = Duration.ofMinutes(10),
     var ordersPerMinute: Int = 10,
+    var timeWindow: String = "WEEKLY", // DAILY, WEEKLY, or MONTHLY
     var scenarios: ScenarioConfig = ScenarioConfig(),
     var timePatterns: TimePatternConfig = TimePatternConfig(),
     var customerProfiles: CustomerProfileConfig = CustomerProfileConfig()

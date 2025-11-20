@@ -79,38 +79,31 @@ abstract class BaseDataGenerator(
 
     /**
      * Build a sandwich based on customer profile and preferences
+     * Uses recipe-based system for realistic ingredient combinations
      */
     protected fun buildSandwich(sandwich: GeneratedSandwich, customerProfile: CustomerProfile): Boolean {
         val startTime = System.currentTimeMillis()
-        
+
         try {
-            // Add bread (required)
-            if (!addBreadToSandwich(sandwich, customerProfile)) {
+            // Get recipe for this sandwich type, or build custom if no recipe exists
+            val recipe = RecipeCatalog.getRecipe(sandwich.sandwichType)
+
+            val success = if (recipe != null) {
+                buildSandwichFromRecipe(sandwich, recipe, customerProfile)
+            } else {
+                // Fall back to custom sandwich building for "Custom" type
+                buildCustomSandwich(sandwich, customerProfile)
+            }
+
+            if (!success) {
                 return false
             }
-
-            // Add main protein based on customer type
-            if (!addProteinToSandwich(sandwich, customerProfile)) {
-                return false
-            }
-
-            // Add cheese if not vegan
-            if (!customerProfile.dietaryRestrictions.contains(DietaryRestriction.VEGAN) &&
-                !customerProfile.dietaryRestrictions.contains(DietaryRestriction.DAIRY_FREE)) {
-                addCheeseToSandwich(sandwich, customerProfile)
-            }
-
-            // Add vegetables
-            addVegetablesToSandwich(sandwich, customerProfile)
-
-            // Add condiments
-            addCondimentsToSandwich(sandwich, customerProfile)
 
             // Complete the sandwich
             val specialInstructions = generateSpecialInstructions(customerProfile)
-            val success = apiClient.completeSandwich(sandwich.sandwichId, specialInstructions)
-            
-            if (success) {
+            val completeSuccess = apiClient.completeSandwich(sandwich.sandwichId, specialInstructions)
+
+            if (completeSuccess) {
                 sandwich.status = SandwichStatus.COMPLETED
                 sandwich.completedAt = Instant.now()
                 sandwich.specialInstructions = specialInstructions
@@ -120,12 +113,12 @@ abstract class BaseDataGenerator(
             sandwich.operationLog.add(
                 SandwichOperation(
                     operation = "BUILD_SANDWICH",
-                    success = success,
+                    success = completeSuccess,
                     duration = duration
                 )
             )
 
-            return success
+            return completeSuccess
         } catch (e: Exception) {
             logger.error("Failed to build sandwich ${sandwich.sandwichId}: ${e.message}")
             val duration = System.currentTimeMillis() - startTime
@@ -138,6 +131,170 @@ abstract class BaseDataGenerator(
                 )
             )
             return false
+        }
+    }
+
+    /**
+     * Build a sandwich following a specific recipe
+     */
+    private fun buildSandwichFromRecipe(
+        sandwich: GeneratedSandwich,
+        recipe: SandwichRecipe,
+        customerProfile: CustomerProfile
+    ): Boolean {
+        // Process required and probabilistic ingredients from recipe
+        for (recipeIngredient in recipe.ingredients) {
+            // Skip if dietary restrictions conflict
+            if (shouldSkipIngredient(recipeIngredient, customerProfile)) {
+                continue
+            }
+
+            // Check if we should add this ingredient based on probability
+            if (!recipeIngredient.required && random.nextDouble() > recipeIngredient.probability) {
+                continue
+            }
+
+            if (!addIngredientFromRecipe(sandwich, recipeIngredient, customerProfile)) {
+                if (recipeIngredient.required) {
+                    logger.warn("Failed to add required ingredient: ${recipeIngredient.name}")
+                    return false
+                }
+            }
+        }
+
+        // Add variations based on customer customization tendency
+        if (customerProfile.customizationTendency > 0.5) {
+            for (variation in recipe.allowedVariations) {
+                if (shouldSkipIngredient(variation, customerProfile)) {
+                    continue
+                }
+
+                // Customizers are more likely to add variations
+                val adjustedProbability = variation.probability * (0.5 + customerProfile.customizationTendency * 0.5)
+                if (random.nextDouble() < adjustedProbability) {
+                    addIngredientFromRecipe(sandwich, variation, customerProfile)
+                }
+            }
+        }
+
+        return true
+    }
+
+    /**
+     * Build a custom sandwich (no specific recipe)
+     */
+    private fun buildCustomSandwich(sandwich: GeneratedSandwich, customerProfile: CustomerProfile): Boolean {
+        // Add bread (required)
+        if (!addBreadToSandwich(sandwich, customerProfile)) {
+            return false
+        }
+
+        // Add main protein based on customer type
+        if (!addProteinToSandwich(sandwich, customerProfile)) {
+            return false
+        }
+
+        // Add cheese if not vegan
+        if (!customerProfile.dietaryRestrictions.contains(DietaryRestriction.VEGAN) &&
+            !customerProfile.dietaryRestrictions.contains(DietaryRestriction.DAIRY_FREE)) {
+            addCheeseToSandwich(sandwich, customerProfile)
+        }
+
+        // Add vegetables
+        addVegetablesToSandwich(sandwich, customerProfile)
+
+        // Add condiments
+        addCondimentsToSandwich(sandwich, customerProfile)
+
+        return true
+    }
+
+    /**
+     * Check if an ingredient should be skipped based on dietary restrictions
+     */
+    private fun shouldSkipIngredient(ingredient: RecipeIngredient, customerProfile: CustomerProfile): Boolean {
+        return when {
+            customerProfile.dietaryRestrictions.contains(DietaryRestriction.VEGETARIAN) &&
+                ingredient.type == "meat" -> true
+            customerProfile.dietaryRestrictions.contains(DietaryRestriction.VEGAN) &&
+                (ingredient.type == "meat" || ingredient.type == "cheese") -> true
+            customerProfile.dietaryRestrictions.contains(DietaryRestriction.DAIRY_FREE) &&
+                ingredient.type == "cheese" -> true
+            else -> false
+        }
+    }
+
+    /**
+     * Add an ingredient from a recipe to the sandwich
+     */
+    private fun addIngredientFromRecipe(
+        sandwich: GeneratedSandwich,
+        recipeIngredient: RecipeIngredient,
+        customerProfile: CustomerProfile
+    ): Boolean {
+        return when (recipeIngredient.type) {
+            "bread" -> {
+                val breadType = if (customerProfile.dietaryRestrictions.contains(DietaryRestriction.GLUTEN_FREE)) {
+                    "gluten-free"
+                } else {
+                    recipeIngredient.name
+                }
+                val success = apiClient.addBread(sandwich.sandwichId, breadType)
+                if (success) {
+                    sandwich.ingredients.add(SandwichIngredient("bread", breadType))
+                }
+                success
+            }
+            "meat" -> {
+                val quantity = recipeIngredient.quantity as? Int ?: 3
+                val success = when (recipeIngredient.name) {
+                    "turkey" -> apiClient.addTurkey(sandwich.sandwichId, quantity)
+                    "ham" -> apiClient.addHam(sandwich.sandwichId, quantity)
+                    "roast-beef" -> apiClient.addRoastBeef(sandwich.sandwichId, quantity)
+                    "bacon" -> {
+                        // Bacon isn't a specific API call, use generic meat
+                        apiClient.addMeat(sandwich.sandwichId, "bacon", quantity)
+                    }
+                    else -> apiClient.addMeat(sandwich.sandwichId, recipeIngredient.name, quantity)
+                }
+                if (success) {
+                    sandwich.ingredients.add(SandwichIngredient("meat", recipeIngredient.name, quantity))
+                }
+                success
+            }
+            "cheese" -> {
+                val slices = recipeIngredient.quantity as? Int ?: 2
+                val success = apiClient.addCheese(sandwich.sandwichId, recipeIngredient.name, slices)
+                if (success) {
+                    sandwich.ingredients.add(SandwichIngredient("cheese", recipeIngredient.name, slices))
+                }
+                success
+            }
+            "vegetable" -> {
+                val amount = recipeIngredient.quantity as? String ?: "regular"
+                val success = apiClient.addVegetable(sandwich.sandwichId, recipeIngredient.name, amount)
+                if (success) {
+                    sandwich.ingredients.add(SandwichIngredient("vegetable", recipeIngredient.name, amount))
+                }
+                success
+            }
+            "condiment" -> {
+                val amount = recipeIngredient.quantity as? String ?: "regular"
+                val condimentData = when (recipeIngredient.name) {
+                    "mustard" -> mapOf("mustardType" to "yellow", "amount" to amount)
+                    "hot-sauce" -> mapOf("sauceType" to "mild", "amount" to amount)
+                    else -> mapOf("amount" to amount)
+                }
+                val success = apiClient.addCondiment(sandwich.sandwichId, recipeIngredient.name, condimentData)
+                if (success) {
+                    sandwich.ingredients.add(SandwichIngredient("condiment", recipeIngredient.name, amount))
+                }
+                success
+            }
+            else -> {
+                logger.warn("Unknown ingredient type: ${recipeIngredient.type}")
+                false
+            }
         }
     }
 
@@ -170,6 +327,8 @@ abstract class BaseDataGenerator(
                         "turkey" -> apiClient.addTurkey(sandwich.sandwichId, slices)
                         "ham" -> apiClient.addHam(sandwich.sandwichId, slices)
                         "roast-beef" -> apiClient.addRoastBeef(sandwich.sandwichId, slices)
+                        "bacon" -> apiClient.addMeat(sandwich.sandwichId, "bacon", slices)
+                        else -> apiClient.addMeat(sandwich.sandwichId, meat, slices)
                     }
                     sandwich.ingredients.add(SandwichIngredient("meat", meat, slices))
                 }
@@ -183,7 +342,8 @@ abstract class BaseDataGenerator(
             "turkey" -> apiClient.addTurkey(sandwich.sandwichId, slices)
             "ham" -> apiClient.addHam(sandwich.sandwichId, slices)
             "roast-beef" -> apiClient.addRoastBeef(sandwich.sandwichId, slices)
-            else -> false
+            "bacon" -> apiClient.addMeat(sandwich.sandwichId, "bacon", slices)
+            else -> apiClient.addMeat(sandwich.sandwichId, meatType, slices)
         }
 
         if (success) {

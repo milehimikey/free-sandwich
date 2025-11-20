@@ -182,54 +182,46 @@ object DataGeneratorDemo {
                 customerId = profile.customerId,
                 customerProfile = profile
             )
-            
+
             val pattern = profileGenerator.generateOrderingPattern(profile)
             repeat(pattern.sandwichCount) { index ->
+                // Select sandwich type based on dietary restrictions
+                val availableTypes = RecipeCatalog.getSandwichTypesForDiet(profile.dietaryRestrictions)
+                val sandwichType = if (availableTypes.isNotEmpty()) {
+                    availableTypes.random()
+                } else {
+                    "Custom"
+                }
+
                 val sandwich = GeneratedSandwich(
                     sandwichId = "demo-sandwich-${order.orderId}-$index",
                     orderId = order.orderId,
-                    sandwichType = pattern.preferredTypes.random()
+                    sandwichType = sandwichType
                 )
-                
-                // Add realistic ingredients based on customer profile
-                sandwich.ingredients.add(SandwichIngredient("bread", IngredientCatalog.BREAD_TYPES.random()))
-                
-                if (!profile.dietaryRestrictions.contains(DietaryRestriction.VEGETARIAN)) {
-                    val meatType = IngredientCatalog.MEAT_TYPES.keys.random()
-                    val slices = IngredientCatalog.MEAT_TYPES[meatType]?.random() ?: 3
-                    sandwich.ingredients.add(SandwichIngredient("meat", meatType, slices))
+
+                // Build sandwich using recipe system
+                val recipe = RecipeCatalog.getRecipe(sandwichType)
+                if (recipe != null) {
+                    buildSandwichFromRecipeForDemo(sandwich, recipe, profile)
+                } else {
+                    // Fallback to custom sandwich
+                    buildCustomSandwichForDemo(sandwich, profile)
                 }
-                
-                if (!profile.dietaryRestrictions.contains(DietaryRestriction.VEGAN)) {
-                    sandwich.ingredients.add(SandwichIngredient("cheese", IngredientCatalog.CHEESE_TYPES.random(), kotlin.random.Random.nextInt(1, 3)))
-                }
-                
-                // Add vegetables (health conscious customers get more)
-                val vegCount = if (profile.profileType == CustomerType.HEALTH_CONSCIOUS) 3 else kotlin.random.Random.nextInt(1, 3)
-                IngredientCatalog.VEGETABLES.shuffled().take(vegCount).forEach { veg ->
-                    sandwich.ingredients.add(SandwichIngredient("vegetable", veg, IngredientCatalog.AMOUNTS.random()))
-                }
-                
-                // Add condiments
-                if (kotlin.random.Random.nextDouble() < 0.7) {
-                    val condiment = IngredientCatalog.CONDIMENTS.keys.random()
-                    sandwich.ingredients.add(SandwichIngredient("condiment", condiment, IngredientCatalog.AMOUNTS.random()))
-                }
-                
+
                 // Set completion status
                 sandwich.status = if (kotlin.random.Random.nextDouble() < 0.92) {
                     SandwichStatus.COMPLETED
                 } else {
                     SandwichStatus.CANCELLED
                 }
-                
+
                 if (sandwich.status == SandwichStatus.COMPLETED) {
                     sandwich.completedAt = java.time.Instant.now()
                 }
-                
+
                 order.sandwiches.add(sandwich)
             }
-            
+
             order.status = if (order.sandwiches.all { it.status == SandwichStatus.COMPLETED }) {
                 OrderStatus.COMPLETED
             } else if (order.sandwiches.any { it.status == SandwichStatus.COMPLETED }) {
@@ -237,12 +229,94 @@ object DataGeneratorDemo {
             } else {
                 OrderStatus.CANCELLED
             }
-            
+
             if (order.status == OrderStatus.COMPLETED) {
                 order.completedAt = java.time.Instant.now()
             }
-            
+
             order
+        }
+    }
+
+    private fun buildSandwichFromRecipeForDemo(sandwich: GeneratedSandwich, recipe: SandwichRecipe, profile: CustomerProfile) {
+        // Add ingredients from recipe
+        for (recipeIngredient in recipe.ingredients) {
+            // Skip if dietary restrictions conflict
+            if (shouldSkipIngredientForDemo(recipeIngredient, profile)) {
+                continue
+            }
+
+            // Check probability
+            if (!recipeIngredient.required && kotlin.random.Random.nextDouble() > recipeIngredient.probability) {
+                continue
+            }
+
+            sandwich.ingredients.add(
+                SandwichIngredient(
+                    recipeIngredient.type,
+                    recipeIngredient.name,
+                    recipeIngredient.quantity
+                )
+            )
+        }
+
+        // Add variations for customizers
+        if (profile.customizationTendency > 0.5) {
+            for (variation in recipe.allowedVariations) {
+                if (shouldSkipIngredientForDemo(variation, profile)) {
+                    continue
+                }
+
+                val adjustedProbability = variation.probability * (0.5 + profile.customizationTendency * 0.5)
+                if (kotlin.random.Random.nextDouble() < adjustedProbability) {
+                    sandwich.ingredients.add(
+                        SandwichIngredient(
+                            variation.type,
+                            variation.name,
+                            variation.quantity
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun buildCustomSandwichForDemo(sandwich: GeneratedSandwich, profile: CustomerProfile) {
+        // Add bread
+        sandwich.ingredients.add(SandwichIngredient("bread", IngredientCatalog.BREAD_TYPES.random()))
+
+        // Add meat if not vegetarian
+        if (!profile.dietaryRestrictions.contains(DietaryRestriction.VEGETARIAN)) {
+            val meatType = IngredientCatalog.MEAT_TYPES.keys.random()
+            val slices = IngredientCatalog.MEAT_TYPES[meatType]?.random() ?: 3
+            sandwich.ingredients.add(SandwichIngredient("meat", meatType, slices))
+        }
+
+        // Add cheese if not vegan
+        if (!profile.dietaryRestrictions.contains(DietaryRestriction.VEGAN)) {
+            sandwich.ingredients.add(SandwichIngredient("cheese", IngredientCatalog.CHEESE_TYPES.random(), kotlin.random.Random.nextInt(1, 3)))
+        }
+
+        // Add vegetables
+        val vegCount = if (profile.profileType == CustomerType.HEALTH_CONSCIOUS) 3 else kotlin.random.Random.nextInt(1, 3)
+        IngredientCatalog.VEGETABLES.shuffled().take(vegCount).forEach { veg ->
+            sandwich.ingredients.add(SandwichIngredient("vegetable", veg, IngredientCatalog.AMOUNTS.random()))
+        }
+
+        // Add condiments
+        if (kotlin.random.Random.nextDouble() < 0.7) {
+            val condiment = IngredientCatalog.CONDIMENTS.keys.random()
+            sandwich.ingredients.add(SandwichIngredient("condiment", condiment, IngredientCatalog.AMOUNTS.random()))
+        }
+    }
+
+    private fun shouldSkipIngredientForDemo(ingredient: RecipeIngredient, profile: CustomerProfile): Boolean {
+        return when {
+            profile.dietaryRestrictions.contains(DietaryRestriction.VEGETARIAN) && ingredient.type == "meat" -> true
+            profile.dietaryRestrictions.contains(DietaryRestriction.VEGAN) &&
+                (ingredient.type == "meat" || ingredient.type == "cheese") -> true
+            profile.dietaryRestrictions.contains(DietaryRestriction.DAIRY_FREE) && ingredient.type == "cheese" -> true
+            else -> false
         }
     }
 }
