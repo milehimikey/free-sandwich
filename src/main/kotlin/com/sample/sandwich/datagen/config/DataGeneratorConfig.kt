@@ -10,7 +10,7 @@ import java.time.Duration
 @Component
 @ConfigurationProperties(prefix = "datagen")
 data class DataGeneratorConfig(
-    var apiBaseUrl: String = "http://localhost:8080/api",
+    var apiBaseUrl: String = "http://localhost:9090/api",
     var concurrency: Int = 5,
     var duration: Duration = Duration.ofMinutes(10),
     var ordersPerMinute: Int = 10,

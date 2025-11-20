@@ -143,7 +143,7 @@ Realistic timing patterns throughout the day:
 
 ### Environment Variables
 ```bash
-DATAGEN_API_BASE_URL=http://localhost:8080/api
+DATAGEN_API_BASE_URL=http://localhost:9090/api
 DATAGEN_CONCURRENCY=5
 DATAGEN_ORDERS_PER_MINUTE=10
 DATAGEN_DURATION=PT10M

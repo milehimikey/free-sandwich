@@ -20,7 +20,7 @@ class SandwichApiClient(
     private val objectMapper: ObjectMapper
 ) {
     private val logger = LoggerFactory.getLogger(SandwichApiClient::class.java)
-    private val baseUrl = "http://localhost:8080/api" // Default URL
+    private val baseUrl = "http://localhost:9090/api" // Default URL
 
     fun createSandwich(orderId: String, sandwichType: String): String? {
         return try {

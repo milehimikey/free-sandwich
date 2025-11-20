@@ -7,10 +7,11 @@ spring:
     exclude:
       - org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration
       - org.springframework.boot.autoconfigure.web.embedded.EmbeddedWebServerFactoryCustomizerAutoConfiguration
+      - org.springframework.boot.actuate.autoconfigure.ssl.SslHealthContributorAutoConfiguration
 
 # Data Generator Configuration
 datagen:
-  api-base-url: http://localhost:8080/api
+  api-base-url: http://localhost:9090/api
   concurrency: 5
   duration: PT10M  # 10 minutes
   orders-per-minute: 10

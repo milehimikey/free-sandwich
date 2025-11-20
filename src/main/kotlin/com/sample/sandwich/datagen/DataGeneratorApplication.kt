@@ -4,6 +4,7 @@ import com.sample.sandwich.datagen.cli.DataGeneratorCLI
 import org.springframework.boot.CommandLineRunner
 import org.springframework.boot.SpringApplication
 import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.actuate.autoconfigure.ssl.SslHealthContributorAutoConfiguration
 import org.springframework.context.annotation.ComponentScan
 import kotlin.system.exitProcess
 
@@ -14,7 +15,7 @@ import kotlin.system.exitProcess
  * analysis, and troubleshooting scenarios. It simulates various real-world
  * situations including normal operations, performance issues, and edge cases.
  */
-@SpringBootApplication
+@SpringBootApplication(exclude = [SslHealthContributorAutoConfiguration::class])
 @ComponentScan(basePackages = ["com.sample.sandwich.datagen"])
 class DataGeneratorApplication(
     private val cli: DataGeneratorCLI
@@ -91,5 +92,7 @@ class DataGeneratorApplication(
 }
 
 fun main(args: Array<String>) {
-    SpringApplication.run(DataGeneratorApplication::class.java, *args)
+    val app = SpringApplication(DataGeneratorApplication::class.java)
+    app.setAdditionalProfiles("datagen")
+    app.run(*args)
 }

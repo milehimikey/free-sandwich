@@ -38,7 +38,7 @@ class DataGeneratorTest {
         val apiClient = SandwichApiClient(restTemplate, objectMapper)
         
         println("✅ SandwichApiClient created successfully!")
-        println("   Base URL: http://localhost:8080/api")
+        println("   Base URL: http://localhost:9090/api")
     }
 
     @Test

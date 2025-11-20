@@ -23,7 +23,7 @@ class SandwichCommandController(
             orderId = request.orderId,
             sandwichType = request.sandwichType ?: "Custom"
         )
-        
+
         return try {
             commandGateway.sendAndWait<Any>(command)
             ResponseEntity.ok(CreateSandwichResponse(sandwichId, "Sandwich created successfully"))

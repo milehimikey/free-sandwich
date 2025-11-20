@@ -87,7 +87,7 @@ This starts:
 
 ### 1. Create a Sandwich
 ```bash
-curl -X POST http://localhost:8080/api/sandwiches \
+curl -X POST http://localhost:9090/api/sandwiches \
   -H "Content-Type: application/json" \
   -d '{"orderId": "order-123", "sandwichType": "Turkey Club"}'
 ```
@@ -95,31 +95,31 @@ curl -X POST http://localhost:8080/api/sandwiches \
 ### 2. Add Ingredients
 ```bash
 # Add bread
-curl -X POST http://localhost:8080/api/sandwiches/{sandwichId}/bread \
+curl -X POST http://localhost:9090/api/sandwiches/{sandwichId}/bread \
   -H "Content-Type: application/json" \
   -d '{"breadType": "sourdough"}'
 
 # Add turkey
-curl -X POST http://localhost:8080/api/sandwiches/{sandwichId}/turkey \
+curl -X POST http://localhost:9090/api/sandwiches/{sandwichId}/turkey \
   -H "Content-Type: application/json" \
   -d '{"slices": 4}'
 
 # Add mustard
-curl -X POST http://localhost:8080/api/sandwiches/{sandwichId}/mustard \
+curl -X POST http://localhost:9090/api/sandwiches/{sandwichId}/mustard \
   -H "Content-Type: application/json" \
   -d '{"mustardType": "dijon", "amount": "light"}'
 ```
 
 ### 3. Complete Sandwich
 ```bash
-curl -X POST http://localhost:8080/api/sandwiches/{sandwichId}/complete \
+curl -X POST http://localhost:9090/api/sandwiches/{sandwichId}/complete \
   -H "Content-Type: application/json" \
   -d '{"specialInstructions": "Extra crispy"}'
 ```
 
 ### 4. Query Sandwich
 ```bash
-curl http://localhost:8080/api/sandwiches/{sandwichId}
+curl http://localhost:9090/api/sandwiches/{sandwichId}
 ```
 
 ## Configuration

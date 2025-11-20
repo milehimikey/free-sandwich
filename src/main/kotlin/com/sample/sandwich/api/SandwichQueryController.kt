@@ -9,7 +9,6 @@ import java.time.Instant
 
 @RestController
 @RequestMapping("/api/sandwiches")
-@CrossOrigin(origins = ["*"])
 class SandwichQueryController(
     private val sandwichViewRepository: SandwichViewRepository
 ) {

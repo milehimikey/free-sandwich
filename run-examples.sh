@@ -8,7 +8,7 @@ echo "=========================================="
 
 # Check if the main service is running
 echo "Checking if sandwich service is running..."
-if ! curl -s http://localhost:8080/api/sandwiches > /dev/null; then
+if ! curl -s http://localhost:9090/api/sandwiches > /dev/null; then
     echo "❌ Sandwich service is not running!"
     echo "Please start it first:"
     echo "  docker-compose up -d"
@@ -42,13 +42,13 @@ run_scenario() {
     local scenario=$1
     local duration=${2:-5}
     local description=$3
-    
+
     echo "🎯 Running: $description"
     echo "Scenario: $scenario, Duration: ${duration} minutes"
     echo "----------------------------------------"
-    
+
     java -jar "$DATAGEN_JAR" generate "$scenario" "$duration"
-    
+
     echo ""
     echo "✅ Completed: $description"
     echo ""

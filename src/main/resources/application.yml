@@ -27,8 +27,7 @@ spring:
     properties:
       hibernate:
         dialect: com.sample.sandwich.config.ByteaEnforcedPostgresSQLDialect
-        format_sql: true
-    show-sql: false
+      show-sql: false
 
 # Axon Framework Configuration
 axon:
@@ -50,9 +49,6 @@ logging:
   level:
     org.axonframework: INFO
     com.sample.sandwich: DEBUG
-    org.springframework.data.mongodb: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
 
 # Management endpoints
 management:
